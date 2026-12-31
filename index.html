@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickLink — URL Extraction Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #0b0305;
+      background-image:
+        radial-gradient(ellipse 80% 48% at 50% -10%, rgba(220, 38, 38, 0.34), transparent 68%),
+        radial-gradient(ellipse 45% 42% at 8% 35%, rgba(185, 28, 28, 0.22), transparent 65%),
+        radial-gradient(ellipse 45% 42% at 92% 72%, rgba(239, 68, 68, 0.18), transparent 65%),
+        radial-gradient(rgba(248, 113, 113, 0.11) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .top-pill {
+      background: linear-gradient(180deg, rgba(69, 10, 10, 0.94) 0%, rgba(42, 6, 8, 0.95) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 30px rgba(220, 38, 38, 0.32), inset 0 1px 0 rgba(254, 202, 202, 0.22);
+    }
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(28, 8, 11, 0.92) 0%, rgba(15, 4, 6, 0.96) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(254, 202, 202, 0.06);
+      backdrop-filter: blur(18px);
+    }
+    .glass-side {
+      background: linear-gradient(180deg, rgba(44, 10, 14, 0.88) 0%, rgba(18, 5, 8, 0.95) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(16px);
+    }
+    .step-card {
+      background: linear-gradient(180deg, rgba(34, 9, 13, 0.84) 0%, rgba(18, 5, 8, 0.94) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.24);
+      transition: border-color 0.2s ease;
+    }
+    .step-card:hover {
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+    .step-card-primary {
+      background: linear-gradient(180deg, rgba(69, 10, 14, 0.88) 0%, rgba(30, 6, 10, 0.96) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      box-shadow: 0 0 36px rgba(220, 38, 38, 0.24);
+    }
+    .amber-header {
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.92) 0%, rgba(185, 28, 28, 0.88) 50%, rgba(127, 29, 29, 0.92) 100%);
+      border: 1px solid rgba(248, 113, 113, 0.6);
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.28), inset 0 1px 0 rgba(254, 226, 226, 0.2);
+    }
+    .kbd-chip {
+      background: #140406;
+      border: 1px solid rgba(248, 113, 113, 0.48);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.95);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .bookmarklet-btn {
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ef4444 100%);
+      box-shadow: 0 0 34px rgba(220, 38, 38, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      cursor: grab;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .bookmarklet-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 46px rgba(239, 68, 68, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .bookmarklet-btn:active {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(0); opacity: 0.75; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+    .arrow-float {
+      animation: floatUp 1.6s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0305; }
+    ::-webkit-scrollbar-thumb { background: #5c141c; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #991b1b; }
+  </style>
+</head>
+<body class="antialiased selection:bg-red-500/40 selection:text-red-50">
+
+  <!-- TOP BOOKMARK BAR HELPER BANNER -->
+  <header class="w-full pt-3 pb-5 px-3 flex flex-col items-center justify-center">
+    <div class="arrow-float text-red-400 text-lg font-bold leading-none mb-2" aria-hidden="true">↑</div>
+    <div class="top-pill max-w-full rounded-full px-5 sm:px-6 py-2.5 text-xs sm:text-[13px] text-red-50 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-center">
+      <span class="font-medium" data-i18n="topHint1">Drag the red button below to the bookmarks bar above.</span>
+      <span class="text-red-400/50 hidden sm:inline">|</span>
+      <span class="inline-flex flex-wrap items-center justify-center gap-1.5 text-red-100/95">
+        <span data-i18n="topHint2">Can't see the bookmarks bar? Press</span>
+        <kbd class="kbd-chip">Ctrl</kbd><span class="text-red-300">+</span><kbd class="kbd-chip">Shift</kbd><span class="text-red-300">+</span><kbd class="kbd-chip">B</kbd>
+        <span class="text-red-200/80 ml-0.5">(<span data-i18n="applePress">Apple Press</span> <kbd class="kbd-chip">⌘</kbd><span class="text-red-300">+</span><kbd class="kbd-chip">Shift</kbd><span class="text-red-300">+</span><kbd class="kbd-chip">B</kbd>)</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- MAIN TWO-COLUMN LAYOUT -->
+  <main class="max-w-[1060px] mx-auto px-3 sm:px-5 pb-14">
+    <div class="grid grid-cols-1 lg:grid-cols-[265px_1fr] gap-5 items-start">
+
+      <!-- LEFT COLUMN: Safety & Beginner FAQ Sidebar -->
+      <aside class="flex flex-col gap-4 order-2 lg:order-1">
+        <div class="glass-side rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-center gap-2 text-center mb-3">
+            <span class="text-rose-400 text-base" aria-hidden="true">🛡️</span>
+            <h2 class="font-display text-sm font-bold text-rose-100 leading-snug" data-i18n="reminderTitle">
+              100% Safe &amp; Local
+            </h2>
+          </div>
+
+          <div class="bg-[#120406] border border-red-500/35 rounded-xl overflow-hidden mb-3.5">
+            <div class="bg-[#1f070a] px-2.5 py-1.5 border-b border-red-950 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-400/80"></span>
+              <span class="w-2 h-2 rounded-full bg-amber-400/80"></span>
+              <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+              <div class="flex-1 bg-[#0e0305] border border-red-900/70 rounded px-2 py-0.5 text-[10px] font-mono text-slate-300 truncate ml-1">
+                yoursite.com/page/...
+              </div>
+            </div>
+            <div class="p-3.5 text-center bg-gradient-to-b from-red-950/45 to-transparent">
+              <div class="w-8 h-8 mx-auto mb-2 rounded-full bg-red-600/20 border border-red-500/50 flex items-center justify-center text-red-300 text-sm font-bold">
+                ✓
+              </div>
+              <p class="text-xs font-semibold text-white" data-i18n="previewBadgeTitle">Runs Only in Your Browser</p>
+              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed" data-i18n="previewBadgeSub">
+                Copies only the public URL on your active tab — never reads passwords or private cookies.
+              </p>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-300/90 leading-relaxed mb-4" data-i18n="reminderBody">
+            Once extracted, the clean link is copied to your clipboard automatically so you can paste it anywhere in 1 second.
+          </p>
+
+          <button
+            id="inspectCodeBtn"
+            type="button"
+            class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-red-400/40 text-red-100 text-xs font-semibold transition flex items-center justify-center gap-1.5"
+          >
+            <span>🔍</span>
+            <span data-i18n="inspectCodeBtn">Inspect Bookmarklet Code</span>
+          </button>
+        </div>
+
+        <!-- Beginner Quick Help Accordion -->
+        <div class="glass-panel rounded-2xl p-4">
+          <h3 class="font-display text-xs font-bold uppercase tracking-wider text-red-300 mb-3 flex items-center gap-1.5">
+            <span>💡</span>
+            <span data-i18n="faqHeading">Quick Help for Beginners</span>
+          </h3>
+          <div class="space-y-2 text-xs">
+            <details class="group rounded-xl bg-[#160508]/90 border border-red-950 p-2.5 open:border-red-500/60">
+              <summary class="cursor-pointer font-semibold text-slate-200 list-none flex items-center justify-between">
+                <span data-i18n="faq1Q">Where is my bookmarks bar?</span>
+                <span class="text-red-400 group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p class="mt-2 text-[11px] text-slate-400 leading-relaxed" data-i18n="faq1A">
+                It sits right below your browser's address bar. Press Ctrl+Shift+B on Windows or ⌘+Shift+B on Mac to show it immediately.
+              </p>
+            </details>
+
+            <details class="group rounded-xl bg-[#160508]/90 border border-red-950 p-2.5 open:border-red-500/60">
+              <summary class="cursor-pointer font-semibold text-slate-200 list-none flex items-center justify-between">
+                <span data-i18n="faq2Q">Do I need to drag it every time?</span>
+                <span class="text-red-400 group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p class="mt-2 text-[11px] text-slate-400 leading-relaxed" data-i18n="faq2A">
+                No! Drag it once and it stays saved in your browser. Next time, just click the bookmark directly on any webpage.
+              </p>
+            </details>
+
+            <details class="group rounded-xl bg-[#160508]/90 border border-red-950 p-2.5 open:border-red-500/60">
+              <summary class="cursor-pointer font-semibold text-slate-200 list-none flex items-center justify-between">
+                <span data-i18n="faq3Q">Using a phone or tablet?</span>
+                <span class="text-red-400 group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p class="mt-2 text-[11px] text-slate-400 leading-relaxed" data-i18n="faq3A">
+                Tap "Copy Bookmarklet Code" in Step 1, create a new bookmark in your mobile browser, and paste the code into the bookmark's URL field.
+              </p>
+            </details>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN CENTER PANEL -->
+      <section class="glass-panel rounded-3xl p-5 sm:p-7 order-1 lg:order-2">
+
+        <!-- Hero Header + Prominent EN / 中文 Switcher -->
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-red-600/40 to-red-900/60 border border-red-400/55 shadow-[0_0_24px_rgba(220,38,38,0.42)] flex items-center justify-center">
+              <svg class="w-6 h-6 text-red-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 class="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight" data-i18n="siteTitle">
+                QuickLink URL Extraction Assistant
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1" data-i18n="siteSubtitle">
+                Follow 3 beginner-friendly steps to extract and copy links from any webpage in 10 seconds.
+              </p>
+            </div>
+          </div>
+
+          <!-- Dual Language Pill Switcher -->
+          <div class="inline-flex items-center rounded-xl bg-[#140406] p-1 border border-red-900/70 text-xs shrink-0" role="group" aria-label="Language Switcher">
+            <button id="btnLangEn" type="button" class="px-3 py-1.5 rounded-lg font-bold transition">EN</button>
+            <button id="btnLangZh" type="button" class="px-3 py-1.5 rounded-lg font-bold transition">中文</button>
+          </div>
+        </div>
+
+        <!-- Beginner 3-Step Visual Progress Strip -->
+        <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+          <a href="#step1Card" class="rounded-xl bg-red-600/15 border border-red-500/40 px-2.5 py-2 hover:bg-red-600/25 transition">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-300" data-i18n="step1Badge">Step 1</div>
+            <div class="text-xs font-semibold text-white mt-0.5 truncate" data-i18n="pillStep1">Drag Button</div>
+          </a>
+          <a href="#step2Card" class="rounded-xl bg-red-600/15 border border-red-500/40 px-2.5 py-2 hover:bg-red-600/25 transition">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-300" data-i18n="step2Badge">Step 2</div>
+            <div class="text-xs font-semibold text-white mt-0.5 truncate" data-i18n="pillStep2">Open &amp; Click</div>
+          </a>
+          <a href="#step3Card" class="rounded-xl bg-red-600/15 border border-red-500/40 px-2.5 py-2 hover:bg-red-600/25 transition">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-300" data-i18n="step3Badge">Step 3</div>
+            <div class="text-xs font-semibold text-white mt-0.5 truncate" data-i18n="pillStep3">Paste Link</div>
+          </a>
+        </div>
+
+        <!-- VIDEO GUIDE SECTION -->
+        <div class="mt-5 bg-[#140407]/90 border border-red-500/30 rounded-2xl p-4 sm:p-5">
+          <div class="amber-header rounded-xl px-4 py-3 flex items-center gap-3">
+            <span class="text-xl shrink-0" aria-hidden="true">🎬</span>
+            <h2 class="font-display text-sm sm:text-base font-bold text-red-50 leading-snug" data-i18n="guideBannerTitle">
+              Beginner's Guide: Watch Quick Video Demonstration
+            </h2>
+          </div>
+
+          <div class="mt-3 inline-flex items-center gap-2 bg-red-950/60 border border-red-500/45 rounded-full px-3.5 py-1 text-[11px] text-red-200">
+            <span>🔊</span>
+            <span data-i18n="guidePill">Step-by-step video walkthrough · Supports full-screen playback</span>
+          </div>
+
+          <!-- DIRECT VIDEO CONTAINER -->
+          <div id="demoPlayerBox" class="mt-3 rounded-xl overflow-hidden border border-red-900/70 bg-[#080203] shadow-2xl">
+            <div id="videoViewport" class="relative w-full aspect-video bg-[#0b0204] flex items-center justify-center">
+              <video
+                id="demoVideoEl"
+                controls
+                playsinline
+                preload="metadata"
+                class="w-full h-full object-contain bg-black"
+              >
+                Your browser does not support HTML5 video.
+              </video>
+
+              <!-- Overlay shown only when demo.mp4 is not uploaded yet -->
+              <div id="videoEmptyOverlay" class="hidden absolute inset-0 bg-gradient-to-b from-[#22060a]/95 to-[#0d0305]/95 flex flex-col items-center justify-center text-center p-5">
+                <div class="w-12 h-12 rounded-2xl bg-red-600/20 border border-red-500/50 flex items-center justify-center text-2xl mb-3">🎥</div>
+                <p class="font-display text-sm font-bold text-white" data-i18n="videoMissingTitle">Ready for Your Tutorial Video</p>
+                <p class="text-xs text-slate-400 max-w-sm mt-1.5 leading-relaxed" data-i18n="videoMissingSub">
+                  Upload your video as demo.mp4 next to index.html, or paste a YouTube link into CONFIG.videoUrl.
+                </p>
+                <label class="mt-4 cursor-pointer px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold shadow-lg shadow-red-600/35 transition inline-flex items-center gap-1.5">
+                  <span>📂</span>
+                  <span data-i18n="previewLocalBtn">Preview a video from your computer</span>
+                  <input id="localVideoPicker" type="file" accept="video/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-3.5 text-center text-xs font-medium text-red-200/90 leading-relaxed" data-i18n="demoWarning">
+            💡 Tip: After saving the bookmark once, simply click "📌 Extract Link" on any webpage to copy its URL instantly.
+          </p>
+        </div>
+
+        <!-- STEP 1: DRAGGABLE BOOKMARKLET CARD -->
+        <div id="step1Card" class="step-card-primary mt-5 rounded-2xl p-5 sm:p-6 text-center">
+          <div class="flex items-center justify-center gap-2.5 mb-4">
+            <span class="w-7 h-7 rounded-full bg-red-600 text-white text-xs font-extrabold flex items-center justify-center shadow-lg shadow-red-600/50 shrink-0">1</span>
+            <h3 class="font-display text-sm sm:text-base font-bold text-white" data-i18n="step1Title">
+              Drag the red button below to your browser's bookmarks bar.
+            </h3>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 my-2">
+            <a
+              id="bookmarkletLink"
+              href="javascript:void(0)"
+              draggable="true"
+              class="bookmarklet-btn inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl border border-red-300/60 text-white font-display font-extrabold text-base select-none min-w-[260px]"
+            >
+              <span>📌</span>
+              <span id="bookmarkletLabel">Extract Link</span>
+            </a>
+          </div>
+
+          <p class="mt-3.5 text-xs text-red-200/90 flex items-center justify-center gap-1.5 flex-wrap" data-i18n="dragTip">
+            👆 Press and hold ➔ Drag upwards to the bookmarks bar and release (only need to drag once)
+          </p>
+
+          <!-- Mode Switcher & Copy Fallback -->
+          <div class="mt-4 pt-4 border-t border-red-500/25 flex flex-wrap items-center justify-center gap-2.5">
+            <div class="inline-flex rounded-xl bg-[#140406] p-1 border border-red-900/70 text-[11px]" role="tablist" aria-label="Extraction Mode">
+              <button type="button" data-mode="current" data-i18n="modeCurrent" class="mode-tab px-3 py-1.5 rounded-lg font-semibold transition">Clean URL</button>
+              <button type="button" data-mode="all" data-i18n="modeAll" class="mode-tab px-3 py-1.5 rounded-lg font-semibold transition">All Links</button>
+              <button type="button" data-mode="meta" data-i18n="modeMeta" class="mode-tab px-3 py-1.5 rounded-lg font-semibold transition">URL + Title</button>
+            </div>
+            <button
+              id="copyBookmarkletBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-700/60 text-slate-100 text-[11px] font-semibold transition inline-flex items-center gap-1.5"
+            >
+              <span>📋</span>
+              <span data-i18n="copyCodeBtn">Copy Bookmarklet Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: OPEN TARGET PAGE CARD -->
+        <div id="step2Card" class="step-card mt-4 rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center gap-2.5 mb-4">
+            <span class="w-7 h-7 rounded-full bg-red-600 text-white text-xs font-extrabold flex items-center justify-center shadow-lg shadow-red-600/50 shrink-0">2</span>
+            <h3 class="font-display text-sm sm:text-base font-bold text-white" data-i18n="step2Title">
+              Open the target page to retrieve the link.
+            </h3>
+          </div>
+
+          <div class="pl-0 sm:pl-9">
+            <a
+              id="targetPageLink"
+              href="https://np.linkedin.com/in/rupesh-ghimire-2067a427b"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-display font-extrabold text-sm shadow-[0_0_28px_rgba(220,38,38,0.45)] border border-red-300/40 transition"
+            >
+              <span>🚀</span>
+              <span data-i18n="openTargetBtn">Open Target Page ↗</span>
+            </a>
+
+            <p class="mt-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed" data-i18n="step2Sub">
+              Once the page finishes loading, click your saved bookmark in the bookmarks bar to copy the link automatically.
+            </p>
+          </div>
+        </div>
+
+        <!-- STEP 3: PASTE & SHARE CARD -->
+        <div id="step3Card" class="step-card mt-4 rounded-2xl p-5 sm:p-6">
+          <div class="flex items-center gap-2.5 mb-3.5">
+            <span class="w-7 h-7 rounded-full bg-red-600 text-white text-xs font-extrabold flex items-center justify-center shadow-lg shadow-red-600/50 shrink-0">3</span>
+            <h3 class="font-display text-sm sm:text-base font-bold text-white" data-i18n="step3Title">
+              Paste the extracted link and share it where needed.
+            </h3>
+          </div>
+
+          <div class="pl-0 sm:pl-9 space-y-3 text-xs sm:text-sm">
+            <p class="text-slate-300 leading-relaxed flex flex-wrap items-center gap-1.5">
+              <span data-i18n="step3Paste1">Return to your chat window and press</span>
+              <kbd class="kbd-chip">Ctrl</kbd>+<kbd class="kbd-chip">V</kbd>
+              <span class="text-slate-400">(<span data-i18n="applePress">Apple Press</span>)</span>
+              <kbd class="kbd-chip">⌘</kbd>+<kbd class="kbd-chip">V</kbd>
+              <span data-i18n="step3Paste2">or right-click and choose "Paste".</span>
+            </p>
+
+            <div class="rounded-xl bg-red-600/15 border border-red-500/35 p-3.5 space-y-2">
+              <p class="text-red-300 text-xs sm:text-[13px] font-semibold leading-relaxed" data-i18n="step3Check1">
+                ✓ After pasting and sending your link, you can safely close the webpage.
+              </p>
+              <p class="text-red-300 text-xs sm:text-[13px] font-semibold leading-relaxed" data-i18n="step3Check2">
+                ✓ Everything runs 100% locally in your browser — no redirects, tracking, or account uploads.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: Transparent Bookmarklet Code Inspector -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-5 border border-red-800/70">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-base font-bold text-white" data-i18n="modalTitle">🔍 Transparent Bookmarklet Code</h3>
+        <button type="button" data-close-modal="codeModal" class="text-slate-400 hover:text-white text-lg leading-none px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3" data-i18n="modalDesc">
+        This exact JavaScript runs locally in your browser when you click the bookmark. Zero external servers or tracking scripts are called.
+      </p>
+      <pre id="modalCodePreview" class="bg-[#0b0204] border border-red-900/70 rounded-xl p-3 text-[11px] font-mono text-red-300 overflow-x-auto max-h-60 whitespace-pre-wrap break-all"></pre>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="modalCopyCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition" data-i18n="modalCopyBtn">
+          📋 Copy Code
+        </button>
+        <button type="button" data-close-modal="codeModal" class="px-4 py-2 rounded-xl bg-red-950/80 hover:bg-red-900/80 text-slate-200 text-xs font-semibold transition" data-i18n="modalCloseBtn">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-[#2a070b] border border-red-500/60 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-[0_8px_30px_rgba(220,38,38,0.45)] flex items-center gap-2">
+      <span id="toastIcon">✅</span>
+      <span id="toastText">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // EASY SITE CONFIGURATION
+    // =========================================================================
+    const CONFIG = {
+      videoUrl: "./demo.mp4",
+      targetPageUrl: "https://np.linkedin.com/in/rupesh-ghimire-2067a427b",
+      bookmarkletFile: "./bookmarklet.txt"
+    };
+
+    (function () {
+      const I18N = {
+        en: {
+          topHint1: "Drag the red button below to the bookmarks bar above.",
+          topHint2: "Can't see the bookmarks bar? Press",
+          applePress: "Apple Press",
+          reminderTitle: "100% Safe & Local",
+          previewBadgeTitle: "Runs Only in Your Browser",
+          previewBadgeSub: "Copies only the public URL on your active tab — never reads passwords or private cookies.",
+          reminderBody: "Once extracted, the clean link is copied to your clipboard automatically so you can paste it anywhere in 1 second.",
+          inspectCodeBtn: "Inspect Bookmarklet Code",
+          faqHeading: "Quick Help for Beginners",
+          faq1Q: "Where is my bookmarks bar?",
+          faq1A: "It sits right below your browser's address bar. Press Ctrl+Shift+B on Windows or ⌘+Shift+B on Mac to show it immediately.",
+          faq2Q: "Do I need to drag it every time?",
+          faq2A: "No! Drag it once and it stays saved in your browser. Next time, just click the bookmark directly on any webpage.",
+          faq3Q: "Using a phone or tablet?",
+          faq3A: "Tap \"Copy Bookmarklet Code\" in Step 1, create a new bookmark in your mobile browser, and paste the code into the bookmark's URL field.",
+          siteTitle: "QuickLink URL Extraction Assistant",
+          siteSubtitle: "Follow 3 beginner-friendly steps to extract and copy links from any webpage in 10 seconds.",
+          step1Badge: "Step 1",
+          step2Badge: "Step 2",
+          step3Badge: "Step 3",
+          pillStep1: "Drag Button",
+          pillStep2: "Open & Click",
+          pillStep3: "Paste Link",
+          guideBannerTitle: "Beginner's Guide: Watch Quick Video Demonstration",
+          guidePill: "Step-by-step video walkthrough · Supports full-screen playback",
+          videoMissingTitle: "Ready for Your Tutorial Video",
+          videoMissingSub: "Upload your video as demo.mp4 next to index.html, or paste a YouTube link into CONFIG.videoUrl.",
+          previewLocalBtn: "Preview a video from your computer",
+          demoWarning: "💡 Tip: After saving the bookmark once, simply click your saved bookmark on any webpage to copy its URL instantly.",
+          step1Title: "Drag the red button below to your browser's bookmarks bar.",
+          dragTip: "👆 Press and hold ➔ Drag upwards to the bookmarks bar and release (only need to drag once)",
+          modeCurrent: "Clean URL",
+          modeAll: "All Links",
+          modeMeta: "URL + Title",
+          copyCodeBtn: "Copy Bookmarklet Code",
+          step2Title: "Open the target page to retrieve the link.",
+          openTargetBtn: "Open Target Page ↗",
+          step2Sub: "Once the page finishes loading, click your saved bookmark in the bookmarks bar to copy the link automatically.",
+          step3Title: "Paste the extracted link and share it where needed.",
+          step3Paste1: "Return to your chat window and press",
+          step3Paste2: "or right-click and choose \"Paste\".",
+          step3Check1: "✓ After pasting and sending your link, you can safely close the webpage.",
+          step3Check2: "✓ Everything runs 100% locally in your browser — no redirects, tracking, or account uploads.",
+          modalTitle: "🔍 Transparent Bookmarklet Code",
+          modalDesc: "This exact JavaScript runs locally in your browser when you click the bookmark. Zero external servers or tracking scripts are called.",
+          modalCopyBtn: "📋 Copy Code",
+          modalCloseBtn: "Close",
+          btnLabels: { current: "Extract Link", all: "Extract All Links", meta: "Copy URL + Title" },
+          toastDrag: "Drag this red button up to your bookmarks bar!",
+          toastCopied: "Bookmarklet code copied!"
+        },
+        zh: {
+          topHint1: "将下方的红色按钮拖拽到上方的浏览器书签栏。",
+          topHint2: "看不到书签栏？请按快捷键",
+          applePress: "苹果电脑按",
+          reminderTitle: "100% 本地安全运行",
+          previewBadgeTitle: "仅在浏览器本地执行",
+          previewBadgeSub: "仅复制当前页面的公开链接，绝不读取密码或隐私 Cookie。",
+          reminderBody: "提取成功后，链接会自动复制到剪贴板，1 秒即可粘贴发送。",
+          inspectCodeBtn: "查看书签脚本源码",
+          faqHeading: "新手常见问题",
+          faq1Q: "书签栏在哪里？",
+          faq1A: "书签栏位于浏览器地址栏正下方。Windows 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B 即可立即显示。",
+          faq2Q: "每次都需要拖动吗？",
+          faq2A: "不需要！只需拖动一次保存到书签栏，之后打开任意网页直接点击书签即可。",
+          faq3Q: "手机或平板怎么用？",
+          faq3A: "点击第一步中的「复制书签代码」，在手机浏览器新建书签并将代码粘贴到网址栏即可。",
+          siteTitle: "QuickLink 链接提取助手",
+          siteSubtitle: "只需 3 个简单步骤，10 秒即可从任意网页快速提取并复制链接。",
+          step1Badge: "第一步",
+          step2Badge: "第二步",
+          step3Badge: "第三步",
+          pillStep1: "拖动按钮",
+          pillStep2: "打开并点击",
+          pillStep3: "粘贴链接",
+          guideBannerTitle: "新手指南：观看高清视频操作演示",
+          guidePill: "分步视频教程 · 支持全屏播放",
+          videoMissingTitle: "等待上传教程视频",
+          videoMissingSub: "将视频重命名为 demo.mp4 上传到 index.html 同级目录，或在 CONFIG.videoUrl 中填入 YouTube 链接。",
+          previewLocalBtn: "从电脑选择视频预览",
+          demoWarning: "💡 提示：保存一次书签后，在任意网页点击已保存的书签即可一键复制网址。",
+          step1Title: "将下方的红色按钮拖动到浏览器书签栏。",
+          dragTip: "👆 按住不放 ➔ 向上拖动到书签栏松开（只需拖动一次）",
+          modeCurrent: "纯净链接",
+          modeAll: "全部链接",
+          modeMeta: "标题 + 链接",
+          copyCodeBtn: "复制书签代码",
+          step2Title: "打开目标页面以获取链接。",
+          openTargetBtn: "打开目标页面 ↗",
+          step2Sub: "页面加载完成后，直接点击书签栏中已保存的书签即可自动复制链接。",
+          step3Title: "粘贴提取的链接并发送。",
+          step3Paste1: "返回聊天窗口按",
+          step3Paste2: "或右键选择「粘贴」。",
+          step3Check1: "✓ 粘贴发送后即可安全关闭网页。",
+          step3Check2: "✓ 全程仅在本地浏览器运行，无跳转、无追踪、不上传任何账号信息。",
+          modalTitle: "🔍 查看书签脚本源码",
+          modalDesc: "点击书签时仅在您的浏览器本地执行以下脚本，不连接任何外部服务器。",
+          modalCopyBtn: "📋 复制代码",
+          modalCloseBtn: "关闭",
+          btnLabels: { current: "提取链接", all: "提取全部链接", meta: "复制标题与链接" },
+          toastDrag: "请按住红色按钮向上拖动到浏览器书签栏！",
+          toastCopied: "书签代码已复制！"
+        }
+      };
+
+      const BUILTIN_MODES = {
+        current: `javascript:(function(){try{var u=new URL(location.href);['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid'].forEach(function(k){u.searchParams.delete(k);});var clean=u.toString();var done=function(){var d=document.createElement('div');d.textContent='\\u2705 URL Copied: '+clean;d.style.cssText='position:fixed;top:20px;right:20px;z-index:2147483647;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;padding:12px 16px;border-radius:12px;font:600 13px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.45);max-width:420px;word-break:break-all;';document.body.appendChild(d);setTimeout(function(){d.remove();},3000);};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(clean).then(done).catch(function(){var t=document.createElement('textarea');t.value=clean;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();});}else{var t=document.createElement('textarea');t.value=clean;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}}catch(e){console.error(e);}})();`,
+        all: `javascript:(function(){var links=Array.from(new Set(Array.from(document.querySelectorAll('a[href]')).map(function(a){return a.href;}).filter(function(h){return /^https?:\\/\\//i.test(h);})));var box=document.createElement('div');box.style.cssText='position:fixed;top:20px;right:20px;width:380px;max-height:70vh;overflow:auto;z-index:2147483647;background:#0b1222;color:#e2e8f0;border:1px solid #38bdf8;border-radius:14px;padding:14px;font:12px/1.5 system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,0.6);';var hdr=document.createElement('div');hdr.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700;';hdr.textContent='Extracted Links ('+links.length+')';var cls=document.createElement('button');cls.textContent='Copy All & Close';cls.style.cssText='background:#0284c7;color:#fff;border:0;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:11px;font-weight:700;';cls.onclick=function(){var txt=links.join('\\n');if(navigator.clipboard){navigator.clipboard.writeText(txt);}box.remove();};hdr.appendChild(cls);box.appendChild(hdr);var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;word-break:break-all;margin:0;color:#93c5fd;font-size:11px;';pre.textContent=links.join('\\n')||'No HTTP links found.';box.appendChild(pre);document.body.appendChild(box);})();`,
+        meta: `javascript:(function(){var can=document.querySelector('link[rel="canonical"]');var url=(can&&can.href)?can.href:location.href;var title=(document.title||url).trim();var md='['+title+']('+url+')';var done=function(){var d=document.createElement('div');d.textContent='\\u2705 Copied Markdown Link!';d.style.cssText='position:fixed;top:20px;right:20px;z-index:2147483647;background:#0f172a;color:#34d399;border:1px solid #10b981;padding:12px 16px;border-radius:12px;font:600 13px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,0.45);';document.body.appendChild(d);setTimeout(function(){d.remove();},2500);};if(navigator.clipboard){navigator.clipboard.writeText(md).then(done);}else{var t=document.createElement('textarea');t.value=md;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();}})();`
+      };
+
+      let currentLang = 'en';
+      let currentMode = 'current';
+      let externalBookmarklet = '';
+      let toastTimeout = null;
+
+      const bookmarkletLink = document.getElementById('bookmarkletLink');
+      const bookmarkletLabel = document.getElementById('bookmarkletLabel');
+      const modeTabs = document.querySelectorAll('.mode-tab');
+      const btnLangEn = document.getElementById('btnLangEn');
+      const btnLangZh = document.getElementById('btnLangZh');
+      const targetPageLink = document.getElementById('targetPageLink');
+      const videoViewport = document.getElementById('videoViewport');
+      const demoVideoEl = document.getElementById('demoVideoEl');
+      const videoEmptyOverlay = document.getElementById('videoEmptyOverlay');
+      const localVideoPicker = document.getElementById('localVideoPicker');
+
+      function showToast(msg, icon) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        document.getElementById('toastIcon').textContent = icon || '✅';
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg, '✅');
+          }).catch(function () {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, '✅');
+        } catch (err) {
+          showToast('Ctrl+C', 'ℹ️');
+        }
+        ta.remove();
+      }
+
+      function getActiveBookmarkletCode() {
+        if (externalBookmarklet && currentMode === 'current') {
+          return externalBookmarklet;
+        }
+        return BUILTIN_MODES[currentMode];
+      }
+
+      function setMode(modeKey) {
+        currentMode = modeKey;
+        bookmarkletLink.setAttribute('href', getActiveBookmarkletCode());
+        bookmarkletLabel.textContent = I18N[currentLang].btnLabels[modeKey];
+        modeTabs.forEach(function (btn) {
+          const active = btn.getAttribute('data-mode') === modeKey;
+          btn.className = active
+            ? 'mode-tab px-3 py-1.5 rounded-lg font-semibold transition bg-red-600 text-white shadow'
+            : 'mode-tab px-3 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-slate-100';
+        });
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        try { localStorage.setItem('quicklink_lang', lang); } catch (e) {}
+
+        btnLangEn.className = lang === 'en'
+          ? 'px-3 py-1.5 rounded-lg font-bold transition bg-red-600 text-white shadow'
+          : 'px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white';
+        btnLangZh.className = lang === 'zh'
+          ? 'px-3 py-1.5 rounded-lg font-bold transition bg-red-600 text-white shadow'
+          : 'px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white';
+
+        const dict = I18N[lang];
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        bookmarkletLabel.textContent = dict.btnLabels[currentMode];
+      }
+
+      function extractYouTubeId(url) {
+        if (!url) return null;
+        const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : null;
+      }
+
+      function initVideoPlayer() {
+        const src = (CONFIG.videoUrl || '').trim();
+        const ytId = extractYouTubeId(src);
+        if (ytId) {
+          videoViewport.innerHTML =
+            '<iframe class="w-full h-full" src="https://www.youtube.com/embed/' + ytId + '" ' +
+            'title="Video Operation Demonstration" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+          return;
+        }
+        if (demoVideoEl) {
+          demoVideoEl.src = src || './demo.mp4';
+          demoVideoEl.addEventListener('error', function () {
+            videoEmptyOverlay.classList.remove('hidden');
+          });
+          demoVideoEl.addEventListener('loadeddata', function () {
+            videoEmptyOverlay.classList.add('hidden');
+          });
+        }
+        if (localVideoPicker) {
+          localVideoPicker.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            demoVideoEl.src = URL.createObjectURL(file);
+            videoEmptyOverlay.classList.add('hidden');
+            demoVideoEl.play().catch(function () {});
+            showToast(file.name, '🎬');
+          });
+        }
+      }
+
+      function loadExternalBookmarklet() {
+        if (!CONFIG.bookmarkletFile) return;
+        fetch(CONFIG.bookmarkletFile)
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (txt) {
+            const cleaned = (txt || '').trim();
+            if (cleaned && cleaned.toLowerCase().startsWith('javascript:')) {
+              externalBookmarklet = cleaned;
+              if (currentMode === 'current') {
+                bookmarkletLink.setAttribute('href', externalBookmarklet);
+              }
+            }
+          })
+          .catch(function () {});
+      }
+
+      function openModal(id) {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      // Event Listeners
+      modeTabs.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(btn.getAttribute('data-mode'));
+        });
+      });
+
+      btnLangEn.addEventListener('click', function () { applyLanguage('en'); });
+      btnLangZh.addEventListener('click', function () { applyLanguage('zh'); });
+
+      bookmarkletLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        showToast(I18N[currentLang].toastDrag, '👆');
+      });
+
+      document.getElementById('copyBookmarkletBtn').addEventListener('click', function () {
+        copyText(getActiveBookmarkletCode(), I18N[currentLang].toastCopied);
+      });
+
+      document.getElementById('inspectCodeBtn').addEventListener('click', function () {
+        document.getElementById('modalCodePreview').textContent = getActiveBookmarkletCode();
+        openModal('codeModal');
+      });
+
+      document.getElementById('modalCopyCodeBtn').addEventListener('click', function () {
+        copyText(getActiveBookmarkletCode(), I18N[currentLang].toastCopied);
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeModal(btn.getAttribute('data-close-modal'));
+        });
+      });
+
+      const codeModal = document.getElementById('codeModal');
+      codeModal.addEventListener('click', function (e) {
+        if (e.target === codeModal) closeModal('codeModal');
+      });
+
+      // Init (auto-detect saved language or Chinese browser locale)
+      if (targetPageLink && CONFIG.targetPageUrl) {
+        targetPageLink.setAttribute('href', CONFIG.targetPageUrl);
+      }
+      let initialLang = 'en';
+      try {
+        const saved = localStorage.getItem('quicklink_lang');
+        if (saved === 'en' || saved === 'zh') {
+          initialLang = saved;
+        } else if (navigator.language && navigator.language.toLowerCase().startsWith('zh')) {
+          initialLang = 'zh';
+        }
+      } catch (e) {}
+
+      applyLanguage(initialLang);
+      setMode('current');
+      initVideoPlayer();
+      loadExternalBookmarklet();
+    })();
+  </script>
+</body>
+</html>

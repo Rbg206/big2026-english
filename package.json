@@ -1,0 +1,10 @@
+{
+  "name": "quicklink-url-extractor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dark glassmorphic URL extraction assistant with client-side bookmarklets, ready for Vercel.",
+  "scripts": {
+    "dev": "npx serve .",
+    "deploy": "npx vercel --prod"
+  }
+}
